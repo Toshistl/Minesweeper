@@ -2,6 +2,7 @@
 <html lang="mn">
 <head>
   <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Minesweeper</title>
   <link rel="stylesheet" href="style.css" />
 </head>
@@ -13,11 +14,14 @@
     <label>Мөр: <input id="morInput" type="number" min="3" max="50" value="10" onchange="hemjeeShalgah()" /></label>
     <label>Багана: <input id="baganaInput" type="number" min="3" max="50" value="10" onchange="hemjeeShalgah()" /></label>
     <button onclick="hemjeeSolihodEhleh()">Эхлүүлэх / Шинэчлэх</button>
+    <button id="flagModeBtn" class="flag-mode-btn" onclick="tugGorimSolih()">🚩 Туг зоох: Идэвхгүй</button>
   </div>
 
   <div class="stats">
     <span style="margin-right: 24px;">Нийт тэсрэх бөмбөг: <strong id="mineCount">15</strong></span>
-    <span>Нээгдсэн нүд: <strong id="openedCount">0</strong></span>
+    <span style="margin-right: 24px;">Үлдсэн туг: <strong id="leftFlagsCount">15</strong></span>
+    <span style="margin-right: 24px;">Нээгдсэн нүд: <strong id="openedCount">0</strong></span>
+    <span>Хугацаа: <strong id="timerText">00:00</strong></span>
   </div>
 
   <div class="board-wrapper">
@@ -58,9 +62,12 @@
     const talbarHairtsag = document.getElementById("board");
     const tolovText = document.getElementById("status");
     const minaText = document.getElementById("mineCount");
+    const leftFlagsText = document.getElementById("leftFlagsCount");
     const openedText = document.getElementById("openedCount");
+    const timerText = document.getElementById("timerText");
     const morHairtsag = document.getElementById("morInput");
     const baganaHairtsag = document.getElementById("baganaInput");
+    const flagModeBtn = document.getElementById("flagModeBtn");
 
     const endOverlay = document.getElementById("endOverlay");
     const endTitle = document.getElementById("endTitle");
@@ -72,6 +79,50 @@
     let talbar = [];
     let togloomDuussan = false;
     let neegdsenToo = 0;
+    let tavisanTugToo = 0;
+    let tugGorimIdewhtei = false;
+    let ungursunSekund = 0;
+    let hugatsaaInterval = null;
+
+    function hugatsaaFormatlah(sekund) {
+      const minut = Math.floor(sekund / 60);
+      const uldsenSek = sekund % 60;
+      const mStr = minut < 10 ? "0" + minut : String(minut);
+      const sStr = uldsenSek < 10 ? "0" + uldsenSek : String(uldsenSek);
+      return mStr + ":" + sStr;
+    }
+
+    function hugatsaaEhleh() {
+      hugatsaaZogsooh();
+      ungursunSekund = 0;
+      timerText.textContent = hugatsaaFormatlah(ungursunSekund);
+      hugatsaaInterval = setInterval(function() {
+        ungursunSekund++;
+        timerText.textContent = hugatsaaFormatlah(ungursunSekund);
+      }, 1000);
+    }
+
+    function hugatsaaZogsooh() {
+      if (hugatsaaInterval !== null) {
+        clearInterval(hugatsaaInterval);
+        hugatsaaInterval = null;
+      }
+    }
+
+    function uldsenTugShinechleh() {
+      leftFlagsText.textContent = niitMina - tavisanTugToo;
+    }
+
+    function tugGorimSolih() {
+      tugGorimIdewhtei = !tugGorimIdewhtei;
+      if (tugGorimIdewhtei) {
+        flagModeBtn.textContent = "🚩 Туг зоох: Идэвхтэй";
+        flagModeBtn.classList.add("active");
+      } else {
+        flagModeBtn.textContent = "🚩 Туг зоох: Идэвхгүй";
+        flagModeBtn.classList.remove("active");
+      }
+    }
 
     function hemjeeShalgah() {
       let m = Number(morHairtsag.value);
@@ -106,10 +157,13 @@
       talbar = [];
       togloomDuussan = false;
       neegdsenToo = 0;
+      tavisanTugToo = 0;
 
+      hugatsaaEhleh();
       endOverlay.classList.remove("show");
-      tolovText.textContent = "Зүүн товчоор нээнэ, баруун товчоор 🚩 туг хатгана.";
+      tolovText.textContent = "";
       minaText.textContent = niitMina;
+      uldsenTugShinechleh();
       openedText.textContent = neegdsenToo;
       talbarHairtsag.innerHTML = "";
 
@@ -157,8 +211,11 @@
           nudHairtsag.style.fontSize = usegHemjee + "px";
 
           nudHairtsag.addEventListener("click", function() {
+            if (togloomDuussan) return;
             if (talbar[m][b].neegdsen) {
               toonClick(m, b);
+            } else if (tugGorimIdewhtei) {
+              tugSolih(m, b);
             } else {
               nudDarah(m, b);
             }
@@ -198,6 +255,12 @@
 
       nud.tugtai = !nud.tugtai;
       nudHairtsag.textContent = nud.tugtai ? "🚩" : "";
+      if (nud.tugtai) {
+        tavisanTugToo++;
+      } else {
+        tavisanTugToo--;
+      }
+      uldsenTugShinechleh();
     }
 
     function negNudNeeh(m, b) {
@@ -266,18 +329,19 @@
 
     function togloomDuusgah(hojson) {
       togloomDuussan = true;
+      hugatsaaZogsooh();
       endTitle.classList.remove("win", "lose");
 
       if (hojson) {
-        tolovText.textContent = "🎉 Баяр хүргэе! Та бүх тэсрэх бөмбөгийг илрүүллээ!";
+        tolovText.textContent = "🎉 Баяр хүргэе! Та бүх тэсрэх бөмбөгийг илрүүллээ! Хугацаа: " + hugatsaaFormatlah(ungursunSekund);
         endTitle.textContent = "WIN";
         endTitle.classList.add("win");
-        endMessage.textContent = "🎉 Баяр хүргэе! Та бүх тэсрэх бөмбөгийг илрүүллээ!";
+        endMessage.textContent = "🎉 Баяр хүргэе! Хугацаа: " + hugatsaaFormatlah(ungursunSekund);
       } else {
         tolovText.textContent = "💥 Тоглоом дууслаа! Та тэсрэх бөмбөг дээр гишгэлээ.";
         endTitle.textContent = "GAME OVER";
         endTitle.classList.add("lose");
-        endMessage.textContent = "💥 Тоглоом дууслаа! Та тэсрэх бөмбөг дээр гишгэлээ.";
+        endMessage.textContent = "💥 Тоглоом дууслаа! Хугацаа: " + hugatsaaFormatlah(ungursunSekund);
 
         talbar.forEach(function(negMor, m) {
           negMor.forEach(function(nud, b) {
