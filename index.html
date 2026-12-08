@@ -41,7 +41,7 @@
   <script>
     const HAMGIIN_BAGA = 3;
     const HAMGIIN_IH = 50;
-    const MINA_HUVI = 0.15;
+    const TBUMBUG_HUVI = 0.15;
 
     const CHIGLEL = [
       [-1, -1], [-1, 0], [-1, 1],
@@ -62,7 +62,7 @@
 
     const talbarHairtsag = document.getElementById("board");
     const tolovText = document.getElementById("status");
-    const minaText = document.getElementById("mineCount");
+    const tbumbugText = document.getElementById("mineCount");
     const leftFlagsText = document.getElementById("leftFlagsCount");
     const openedText = document.getElementById("openedCount");
     const timerText = document.getElementById("timerText");
@@ -76,7 +76,7 @@
 
     let morToo = 10;
     let baganaToo = 10;
-    let niitMina = 15;
+    let niitTbumbug = 15;
     let talbar = [];
     let togloomDuussan = false;
     let neegdsenToo = 0;
@@ -111,7 +111,7 @@
     }
 
     function uldsenTugShinechleh() {
-      leftFlagsText.textContent = niitMina - tavisanTugToo;
+      leftFlagsText.textContent = niitTbumbug - tavisanTugToo;
     }
 
     function tugGorimSolih() {
@@ -134,19 +134,19 @@
       if (b > HAMGIIN_IH) baganaHairtsag.value = HAMGIIN_IH;
     }
 
-    function minaTooBodoh(mor, bagana) {
+    function tbumbugTooBodoh(mor, bagana) {
       const niitNud = mor * bagana;
-      let bodsonMina = Math.round(niitNud * MINA_HUVI);
-      if (bodsonMina < 1) bodsonMina = 1;
-      if (bodsonMina >= niitNud) bodsonMina = niitNud - 1;
-      return bodsonMina;
+      let bodsonTbumbug = Math.round(niitNud * TBUMBUG_HUVI);
+      if (bodsonTbumbug < 1) bodsonTbumbug = 1;
+      if (bodsonTbumbug >= niitNud) bodsonTbumbug = niitNud - 1;
+      return bodsonTbumbug;
     }
 
     function hemjeeSolihodEhleh() {
       hemjeeShalgah();
       morToo = Number(morHairtsag.value);
       baganaToo = Number(baganaHairtsag.value);
-      niitMina = minaTooBodoh(morToo, baganaToo);
+      niitTbumbug = tbumbugTooBodoh(morToo, baganaToo);
       togloomEhleh();
     }
 
@@ -163,7 +163,7 @@
       hugatsaaEhleh();
       endOverlay.classList.remove("show");
       tolovText.textContent = "";
-      minaText.textContent = niitMina;
+      tbumbugText.textContent = niitTbumbug;
       uldsenTugShinechleh();
       openedText.textContent = neegdsenToo;
       talbarHairtsag.innerHTML = "";
@@ -174,29 +174,29 @@
           negMor.push({
             mor: m,
             bagana: b,
-            minaBaina: false,
+            tbumbugBaina: false,
             neegdsen: false,
             tugtai: false,
-            oirhonMina: 0
+            oirhonTbumbug: 0
           });
         }
         talbar.push(negMor);
       }
 
-      let tavisanMina = 0;
-      while (tavisanMina < niitMina) {
+      let tavisanTbumbug = 0;
+      while (tavisanTbumbug < niitTbumbug) {
         let m = Math.floor(Math.random() * morToo);
         let b = Math.floor(Math.random() * baganaToo);
-        if (!talbar[m][b].minaBaina) {
-          talbar[m][b].minaBaina = true;
-          tavisanMina++;
+        if (!talbar[m][b].tbumbugBaina) {
+          talbar[m][b].tbumbugBaina = true;
+          tavisanTbumbug++;
         }
       }
 
       talbar.forEach(function(negMor, m) {
         negMor.forEach(function(nud, b) {
-          if (!nud.minaBaina) {
-            nud.oirhonMina = oirhonMinaTooloh(m, b);
+          if (!nud.tbumbugBaina) {
+            nud.oirhonTbumbug = oirhonTbumbugTooloh(m, b);
           }
         });
       });
@@ -237,12 +237,12 @@
       return m >= 0 && m < morToo && b >= 0 && b < baganaToo;
     }
 
-    function oirhonMinaTooloh(m, b) {
+    function oirhonTbumbugTooloh(m, b) {
       let too = 0;
       for (const alham of CHIGLEL) {
         const shalgaM = m + alham[0];
         const shalgaB = b + alham[1];
-        if (talbarDotortBainaU(shalgaM, shalgaB) && talbar[shalgaM][shalgaB].minaBaina) {
+        if (talbarDotortBainaU(shalgaM, shalgaB) && talbar[shalgaM][shalgaB].tbumbugBaina) {
           too++;
         }
       }
@@ -250,14 +250,18 @@
     }
 
     function tugSolih(m, b) {
-      if (!talbar[m][b].tugtai && tavisanTugToo >= niitMina) return;      const nud = talbar[m][b];
+      if (togloomDuussan || talbar[m][b].neegdsen) return;
+      if (!talbar[m][b].tugtai && tavisanTugToo >= niitTbumbug) return;
+
+      const nud = talbar[m][b];
       const nudHairtsag = document.getElementById("nud-" + m + "-" + b);
 
       nud.tugtai = !nud.tugtai;
-      nudHairtsag.textContent = nud.tugtai ? "🚩" : "";
       if (nud.tugtai) {
+        nudHairtsag.textContent = "🚩";
         tavisanTugToo++;
       } else {
+        nudHairtsag.textContent = nud.neegdsen && nud.oirhonTbumbug > 0 ? nud.oirhonTbumbug : "";
         tavisanTugToo--;
       }
       uldsenTugShinechleh();
@@ -274,10 +278,10 @@
       const nudHairtsag = document.getElementById("nud-" + m + "-" + b);
       nudHairtsag.classList.add("revealed");
 
-      if (nud.oirhonMina > 0) {
-        nudHairtsag.textContent = nud.oirhonMina;
+      if (nud.oirhonTbumbug > 0) {
+        nudHairtsag.textContent = nud.oirhonTbumbug;
         for (const key in TOONII_ONGO) {
-          if (Number(key) === nud.oirhonMina) {
+          if (Number(key) === nud.oirhonTbumbug) {
             nudHairtsag.style.color = TOONII_ONGO[key];
           }
         }
@@ -290,7 +294,7 @@
       const nud = talbar[m][b];
       if (nud.neegdsen || nud.tugtai) return;
 
-      if (nud.minaBaina) {
+      if (nud.tbumbugBaina) {
         const nudHairtsag = document.getElementById("nud-" + m + "-" + b);
         nudHairtsag.textContent = "💣";
         nudHairtsag.classList.add("mine");
@@ -311,7 +315,7 @@
         const shineerNeegdsen = negNudNeeh(om, ob);
         if (!shineerNeegdsen) continue;
 
-        if (talbar[om][ob].oirhonMina === 0) {
+        if (talbar[om][ob].oirhonTbumbug === 0) {
           for (const alham of CHIGLEL) {
             const zm = om + alham[0];
             const zb = ob + alham[1];
@@ -322,7 +326,7 @@
         }
       }
 
-      if (neegdsenToo === morToo * baganaToo - niitMina) {
+      if (neegdsenToo === morToo * baganaToo - niitTbumbug) {
         togloomDuusgah(true);
       }
     }
@@ -345,10 +349,10 @@
 
         talbar.forEach(function(negMor, m) {
           negMor.forEach(function(nud, b) {
-            if (nud.minaBaina) {
-              const minaHairtsag = document.getElementById("nud-" + m + "-" + b);
-              minaHairtsag.textContent = "💣";
-              minaHairtsag.classList.add("revealed");
+            if (nud.tbumbugBaina) {
+              const tbumbogHairtsag = document.getElementById("nud-" + m + "-" + b);
+              tbumbogHairtsag.textContent = "💣";
+              tbumbogHairtsag.classList.add("revealed");
             }
           });
         });
@@ -360,7 +364,7 @@
     function toonClick(m, b) {
       if (togloomDuussan) return;
       const nud = talbar[m][b];
-      if (!nud.neegdsen || nud.oirhonMina === 0) return;
+      if (!nud.neegdsen || nud.oirhonTbumbug === 0) return;
 
       let tugToo = 0;
       for (const alham of CHIGLEL) {
@@ -371,7 +375,7 @@
         }
       }
 
-      if (tugToo === nud.oirhonMina) {
+      if (tugToo === nud.oirhonTbumbug) {
         for (const alham of CHIGLEL) {
           const zm = m + alham[0];
           const zb = b + alham[1];
