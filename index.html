@@ -250,7 +250,7 @@
     }
 
     function tugSolih(m, b) {
-if (!talbar[m][b].tugtai && tavisanTugToo >= niitMina) return;      const nud = talbar[m][b];
+      if (!talbar[m][b].tugtai && tavisanTugToo >= niitMina) return;      const nud = talbar[m][b];
       const nudHairtsag = document.getElementById("nud-" + m + "-" + b);
 
       nud.tugtai = !nud.tugtai;
