@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+  <meta charset="UTF-8" />
+  <title>Minesweeper</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <h1>Minesweeper</h1>
+
+  <div class="controls">
+    <label>Мөр: <input id="morInput" type="number" min="3" max="50" value="10" onchange="hemjeeShalgah()" /></label>
+    <label>Багана: <input id="baganaInput" type="number" min="3" max="50" value="10" onchange="hemjeeShalgah()" /></label>
+    <button onclick="hemjeeSolihodEhleh()">Эхлүүлэх / Шинэчлэх</button>
+  </div>
+
+  <div class="stats">
+    <span style="margin-right: 24px;">Нийт тэсрэх бөмбөг: <strong id="mineCount">15</strong></span>
+    <span>Нээгдсэн нүд: <strong id="openedCount">0</strong></span>
+  </div>
+
+  <div class="board-wrapper">
+    <div id="board"></div>
+  </div>
+  <p id="status"></p>
+
+  <div id="endOverlay" class="end-overlay">
+    <div class="end-box">
+      <h2 id="endTitle" class="end-title">GAME OVER</h2>
+      <p id="endMessage" class="end-sub"></p>
+      <button class="end-btn" onclick="togloomEhleh()">Дахин тоглох</button>
+    </div>
+  </div>
+
+  <script>
+    const HAMGIIN_BAGA = 3;
+    const HAMGIIN_IH = 50;
+    const MINA_HUVI = 0.15;
+
+    const CHIGLEL = [
+      [-1, -1], [-1, 0], [-1, 1],
+      [0, -1],           [0, 1],
+      [1, -1],  [1, 0],  [1, 1]
+    ];
+
+    const TOONII_ONGO = {
+      1: "#2563eb",
+      2: "#16a34a",
+      3: "#dc2626",
+      4: "#7c3aed",
+      5: "#b91c1c",
+      6: "#0891b2",
+      7: "#1e293b",
+      8: "#475569"
+    };
+
+    const talbarHairtsag = document.getElementById("board");
+    const tolovText = document.getElementById("status");
+    const minaText = document.getElementById("mineCount");
+    const openedText = document.getElementById("openedCount");
+    const morHairtsag = document.getElementById("morInput");
+    const baganaHairtsag = document.getElementById("baganaInput");
+
+    const endOverlay = document.getElementById("endOverlay");
+    const endTitle = document.getElementById("endTitle");
+    const endMessage = document.getElementById("endMessage");
+
+    let morToo = 10;
+    let baganaToo = 10;
+    let niitMina = 15;
+    let talbar = [];
+    let togloomDuussan = false;
+    let neegdsenToo = 0;
+
+    function hemjeeShalgah() {
+      let m = Number(morHairtsag.value);
+      let b = Number(baganaHairtsag.value);
+      if (m < HAMGIIN_BAGA) morHairtsag.value = HAMGIIN_BAGA;
+      if (m > HAMGIIN_IH) morHairtsag.value = HAMGIIN_IH;
+      if (b < HAMGIIN_BAGA) baganaHairtsag.value = HAMGIIN_BAGA;
+      if (b > HAMGIIN_IH) baganaHairtsag.value = HAMGIIN_IH;
+    }
+
+    function minaTooBodoh(mor, bagana) {
+      const niitNud = mor * bagana;
+      let bodsonMina = Math.round(niitNud * MINA_HUVI);
+      if (bodsonMina < 1) bodsonMina = 1;
+      if (bodsonMina >= niitNud) bodsonMina = niitNud - 1;
+      return bodsonMina;
+    }
+
+    function hemjeeSolihodEhleh() {
+      hemjeeShalgah();
+      morToo = Number(morHairtsag.value);
+      baganaToo = Number(baganaHairtsag.value);
+      niitMina = minaTooBodoh(morToo, baganaToo);
+      togloomEhleh();
+    }
+
+    function togloomEhleh() {
+      const nudHemjee = (morToo > 25 || baganaToo > 25) ? 24 : 36;
+      const usegHemjee = (morToo > 25 || baganaToo > 25) ? 13 : 18;
+
+      talbarHairtsag.style.width = (baganaToo * nudHemjee) + "px";
+      talbar = [];
+      togloomDuussan = false;
+      neegdsenToo = 0;
+
+      endOverlay.classList.remove("show");
+      tolovText.textContent = "Зүүн товчоор нээнэ, баруун товчоор 🚩 туг хатгана.";
+      minaText.textContent = niitMina;
+      openedText.textContent = neegdsenToo;
+      talbarHairtsag.innerHTML = "";
+
+      for (let m = 0; m < morToo; m++) {
+        let negMor = [];
+        for (let b = 0; b < baganaToo; b++) {
+          negMor.push({
+            mor: m,
+            bagana: b,
+            minaBaina: false,
+            neegdsen: false,
+            tugtai: false,
+            oirhonMina: 0
+          });
+        }
+        talbar.push(negMor);
+      }
+
+      let tavisanMina = 0;
+      while (tavisanMina < niitMina) {
+        let m = Math.floor(Math.random() * morToo);
+        let b = Math.floor(Math.random() * baganaToo);
+        if (!talbar[m][b].minaBaina) {
+          talbar[m][b].minaBaina = true;
+          tavisanMina++;
+        }
+      }
+
+      talbar.forEach(function(negMor, m) {
+        negMor.forEach(function(nud, b) {
+          if (!nud.minaBaina) {
+            nud.oirhonMina = oirhonMinaTooloh(m, b);
+          }
+        });
+      });
+
+      const turSav = document.createDocumentFragment();
+      for (let m = 0; m < morToo; m++) {
+        for (let b = 0; b < baganaToo; b++) {
+          const nudHairtsag = document.createElement("div");
+          nudHairtsag.classList.add("cell");
+          nudHairtsag.id = "nud-" + m + "-" + b;
+          nudHairtsag.style.width = nudHemjee + "px";
+          nudHairtsag.style.height = nudHemjee + "px";
+          nudHairtsag.style.fontSize = usegHemjee + "px";
+
+          nudHairtsag.addEventListener("click", function() {
+            if (talbar[m][b].neegdsen) {
+              toonClick(m, b);
+            } else {
+              nudDarah(m, b);
+            }
+          });
+
+          nudHairtsag.addEventListener("contextmenu", function(e) {
+            e.preventDefault();
+            tugSolih(m, b);
+          });
+
+          turSav.appendChild(nudHairtsag);
+        }
+      }
+      talbarHairtsag.appendChild(turSav);
+    }
+
+    function talbarDotortBainaU(m, b) {
+      return m >= 0 && m < morToo && b >= 0 && b < baganaToo;
+    }
+
+    function oirhonMinaTooloh(m, b) {
+      let too = 0;
+      for (const alham of CHIGLEL) {
+        const shalgaM = m + alham[0];
+        const shalgaB = b + alham[1];
+        if (talbarDotortBainaU(shalgaM, shalgaB) && talbar[shalgaM][shalgaB].minaBaina) {
+          too++;
+        }
+      }
+      return too;
+    }
+
+    function tugSolih(m, b) {
+      if (togloomDuussan || talbar[m][b].neegdsen) return;
+      const nud = talbar[m][b];
+      const nudHairtsag = document.getElementById("nud-" + m + "-" + b);
+
+      nud.tugtai = !nud.tugtai;
+      nudHairtsag.textContent = nud.tugtai ? "🚩" : "";
+    }
+
+    function negNudNeeh(m, b) {
+      const nud = talbar[m][b];
+      if (nud.neegdsen || nud.tugtai) return false;
+
+      nud.neegdsen = true;
+      neegdsenToo++;
+      openedText.textContent = neegdsenToo;
+
+      const nudHairtsag = document.getElementById("nud-" + m + "-" + b);
+      nudHairtsag.classList.add("revealed");
+
+      if (nud.oirhonMina > 0) {
+        nudHairtsag.textContent = nud.oirhonMina;
+        for (const key in TOONII_ONGO) {
+          if (Number(key) === nud.oirhonMina) {
+            nudHairtsag.style.color = TOONII_ONGO[key];
+          }
+        }
+      }
+      return true;
+    }
+
+    function nudDarah(m, b) {
+      if (togloomDuussan) return;
+      const nud = talbar[m][b];
+      if (nud.neegdsen || nud.tugtai) return;
+
+      if (nud.minaBaina) {
+        const nudHairtsag = document.getElementById("nud-" + m + "-" + b);
+        nudHairtsag.textContent = "💣";
+        nudHairtsag.classList.add("mine");
+        togloomDuusgah(false);
+        return;
+      }
+
+      let shalgahDaraalal = [[m, b]];
+      let index = 0;
+
+      while (index < shalgahDaraalal.length) {
+        const odoo = shalgahDaraalal[index];
+        index++;
+
+        const om = odoo[0];
+        const ob = odoo[1];
+
+        const shineerNeegdsen = negNudNeeh(om, ob);
+        if (!shineerNeegdsen) continue;
+
+        if (talbar[om][ob].oirhonMina === 0) {
+          for (const alham of CHIGLEL) {
+            const zm = om + alham[0];
+            const zb = ob + alham[1];
+            if (talbarDotortBainaU(zm, zb) && !talbar[zm][zb].neegdsen) {
+              shalgahDaraalal.push([zm, zb]);
+            }
+          }
+        }
+      }
+
+      if (neegdsenToo === morToo * baganaToo - niitMina) {
+        togloomDuusgah(true);
+      }
+    }
+
+    function togloomDuusgah(hojson) {
+      togloomDuussan = true;
+      endTitle.classList.remove("win", "lose");
+
+      if (hojson) {
+        tolovText.textContent = "🎉 Баяр хүргэе! Та бүх тэсрэх бөмбөгийг илрүүллээ!";
+        endTitle.textContent = "WIN";
+        endTitle.classList.add("win");
+        endMessage.textContent = "🎉 Баяр хүргэе! Та бүх тэсрэх бөмбөгийг илрүүллээ!";
+      } else {
+        tolovText.textContent = "💥 Тоглоом дууслаа! Та тэсрэх бөмбөг дээр гишгэлээ.";
+        endTitle.textContent = "GAME OVER";
+        endTitle.classList.add("lose");
+        endMessage.textContent = "💥 Тоглоом дууслаа! Та тэсрэх бөмбөг дээр гишгэлээ.";
+
+        talbar.forEach(function(negMor, m) {
+          negMor.forEach(function(nud, b) {
+            if (nud.minaBaina) {
+              const minaHairtsag = document.getElementById("nud-" + m + "-" + b);
+              minaHairtsag.textContent = "💣";
+              minaHairtsag.classList.add("revealed");
+            }
+          });
+        });
+      }
+
+      endOverlay.classList.add("show");
+    }
+
+    function toonClick(m, b) {
+      if (togloomDuussan) return;
+      const nud = talbar[m][b];
+      if (!nud.neegdsen || nud.oirhonMina === 0) return;
+
+      let tugToo = 0;
+      for (const alham of CHIGLEL) {
+        const zm = m + alham[0];
+        const zb = b + alham[1];
+        if (talbarDotortBainaU(zm, zb) && talbar[zm][zb].tugtai) {
+          tugToo++;
+        }
+      }
+
+      if (tugToo === nud.oirhonMina) {
+        for (const alham of CHIGLEL) {
+          const zm = m + alham[0];
+          const zb = b + alham[1];
+          if (!talbarDotortBainaU(zm, zb)) continue;
+
+          const horsh = talbar[zm][zb];
+          if (!horsh.neegdsen && !horsh.tugtai) {
+            nudDarah(zm, zb);
+            if (togloomDuussan) return;
+          }
+        }
+      }
+    }
+
+    hemjeeSolihodEhleh();
+  </script>
+</body>
+</html>
