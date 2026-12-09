@@ -49,7 +49,7 @@
       [1, -1],  [1, 0],  [1, 1]
     ];
 
-    const TOONII_ONGO = {
+    const TOONII_UNGU = {
       1: "#2563eb",
       2: "#16a34a",
       3: "#dc2626",
@@ -280,9 +280,9 @@
 
       if (nud.oirhonTbumbug > 0) {
         nudHairtsag.textContent = nud.oirhonTbumbug;
-        for (const key in TOONII_ONGO) {
+        for (const key in TOONII_UNGU) {
           if (Number(key) === nud.oirhonTbumbug) {
-            nudHairtsag.style.color = TOONII_ONGO[key];
+            nudHairtsag.style.color = TOONII_UNGU[key];
           }
         }
       }
